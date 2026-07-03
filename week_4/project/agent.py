@@ -18,7 +18,7 @@ load_dotenv()
 
 client = OpenAI(base_url="https://openrouter.ai/api/v1",api_key=os.environ["OPENROUTER_API_KEY"])
 
-MODEL = "openrouter/owl-alpha"
+MODEL = "openai/gpt-oss-20b:free"
 
 WORKSPACE_ROOT = os.path.abspath(os.environ.get("WORKSPACE_ROOT", "."))
 
