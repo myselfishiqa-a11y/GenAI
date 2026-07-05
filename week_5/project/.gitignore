@@ -1,0 +1,4 @@
+.env
+.agent/
+target_repo/
+__pycache__/
