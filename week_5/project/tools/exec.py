@@ -1,9 +1,9 @@
 import os
 import shlex
 import subprocess
-from pathlib import PurePath
+from pathlib import PurePath,Path
 from dotenv import load_dotenv
-from constant_vars import WORKSPACE_ROOT,TIMEOUT_DEFAULT,MAX_OUTPUT_CHARS
+from constant_vars import WORKSPACE_ROOT,TIMEOUT_DEFAULT,MAX_OUTPUT_CHARS,BLOCKED_FILES
 
 # Known-safe: run immediately once the path check passes.
 READ_ONLY_PREFIXES = ("grep", "find", "ls", "dir", "cat", "head", "tail", "wc","git log", "git diff", "git status", "git blame", "git show",
@@ -14,6 +14,7 @@ DESTRUCTIVE_PATTERNS = ("rm ", "mv ", ">", ">>", "git commit", "git push", "git 
                         , "chmod ")
 
 LINUX_ONLY_PATTERNS = ("| head", "| tail", "2>&1", "| grep")
+
 
 def looks_like_path(s):
 
@@ -36,6 +37,9 @@ def resolved_path(path: str,workspace_root: str) -> str|None:
     if not ((full==root) or full.startswith(root+os.sep)):
         return None
     
+    if os.path.basename(full) in BLOCKED_FILES:
+        return None
+    
     return full
 
 def paths_within_sandbox(command: str, workspace_root: str) -> bool:
@@ -44,9 +48,10 @@ def paths_within_sandbox(command: str, workspace_root: str) -> bool:
 
     for token in tokens:
         if (looks_like_path(token)):
-            if resolved_path(token,workspace_root) is None:
+            path = resolved_path(token,workspace_root)
+            if (path is None):
                 return False
-    
+           
     return True
 
 def classify_command(command: str) -> str:
@@ -76,6 +81,9 @@ def run_command(command: str, cwd: str = WORKSPACE_ROOT, timeout: int = TIMEOUT_
     if (not paths_within_sandbox(command,cwd)):
         return {"error": "blocked: command references a path outside the workspace"}
 
+    if ".env" in command or "config.json" in command:
+        return {"error": "Access to .env or config.json is blocked for security reasons."}
+    
     classification=classify_command(command)
 
     if (classification=="read_only"):

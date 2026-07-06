@@ -23,18 +23,21 @@ async def _list_tools_async(server_name: str,url: str,token: str):
         
 async def _call_tool_async(server_name: str, url: str, token: str, tool_name: str, tool_args: dict):
     headers={"Authorization":f"Bearer {token}"}
-    async with streamablehttp_client(url, headers=headers) as (read, write, _):
-        async with ClientSession(read,write) as session:
-            await session.initialize()
-            result = await session.call_tool(tool_name,tool_args)
-            content_list = []
-            for item in result.content:
-                if hasattr(item, "text"):
-                    content_list.append(item.text)
-                else:
-                    content_list.append(str(item))
+    try:
+        async with streamablehttp_client(url, headers=headers) as (read, write, _):
+            async with ClientSession(read,write) as session:
+                await session.initialize()
+                result = await session.call_tool(tool_name,tool_args)
+                content_list = []
+                for item in result.content:
+                    if hasattr(item, "text"):
+                        content_list.append(item.text)
+                    else:
+                        content_list.append(str(item))
             
-            return {"content": content_list,"is_error": result.isError if hasattr(result, "isError") else False}
+                return {"content": content_list,"is_error": result.isError if hasattr(result, "isError") else False}
+    except Exception as e:
+        return {"error": f"MCP tool call failed: {str(e)}"}
         
 def list_mcp_tools(server_name: str,url: str,token: str):
     return asyncio.run(_list_tools_async(server_name,url,token))
@@ -56,3 +59,10 @@ def add_mcp_server(server_name: str, url: str, auth_env_var: str):
     all_config.setdefault("mcp_servers", {})[server_name] = {"url": url,"auth_env_var": auth_env_var}
     with open(CONFIG_PATH, "w") as f:
         json.dump(all_config, f, indent=2)
+
+def list_mcp_servers() -> dict:
+    with open(CONFIG_PATH,"r") as handle:
+        servers_dict=json.load(handle).get("mcp_servers",{})
+    if (not servers_dict):
+        return {"error":"No servers listed yet"}
+    return servers_dict

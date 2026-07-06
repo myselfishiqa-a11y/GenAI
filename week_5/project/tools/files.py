@@ -1,6 +1,7 @@
 import os
 import glob as glob_module
-from constant_vars import WORKSPACE_ROOT
+from constant_vars import WORKSPACE_ROOT,BLOCKED_FILES
+
 
 def resolve_path(path: str) -> str:   #This is not a file tool - it is a helper function for file tools.
 
@@ -9,6 +10,10 @@ def resolve_path(path: str) -> str:   #This is not a file tool - it is a helper 
 
     if not ((full==root) or full.startswith(root+os.sep)):
         raise ValueError("Path escapes workspace.")
+    
+    if os.path.basename(full) in BLOCKED_FILES:
+        raise ValueError("Path is blocked due to security reasons.")
+    
     
     return full
 

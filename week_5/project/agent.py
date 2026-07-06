@@ -17,10 +17,11 @@ from tools.files import read_file,write_file,edit_file,list_files
 from tools.plan import TODO
 from tools.search import grep,list_definitions
 from tools.tools_schema import TOOLS
-from tools.skill_tools import list_skills, load_skill, add_skill
-from tools.mcp_client import list_mcp_tools,call_mcp_tools,load_mcp_config,mcp_tools_to_openai_schema,add_mcp_server
+from tools.skill_tools import list_skills,load_skill,add_skill
+from tools.mcp_client import list_mcp_tools,call_mcp_tools,load_mcp_config,mcp_tools_to_openai_schema,add_mcp_server,list_mcp_servers
 
-#-------------------------------------------------------------------------------------------------------------------------------------------#
+#------------------------------------------------------------------------------------------------------------------------------------------------------------------#
+#------------------------------------------------------------------------------------------------------------------------------------------------------------------#
 
 client = OpenAI(base_url="https://openrouter.ai/api/v1",api_key=os.environ["OPENROUTER_API_KEY"])
 
@@ -50,7 +51,8 @@ AGENTS_PATH = os.path.join(WORKSPACE_ROOT, "AGENTS.md")
 CONFIG_PATH = Path(__file__).resolve().parent / "config.json"
 SKILLS_PATH = os.path.join(WORKSPACE_ROOT,"skills")
 
-#-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+#-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------#
+#-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------#
 
 SESSION_OBJECTS={}
 
@@ -84,7 +86,7 @@ class Session:
             while True:
                 new_id = generate("0123456789abcdef", 8)
                 for filename in os.listdir(SESSIONS_DIR):
-                    if filename.replace(".json", "") == new_id:
+                    if (filename.replace(".json", "") == new_id):
                         break
                 else:
                     self.id = new_id
@@ -95,8 +97,9 @@ class Session:
             self.updated_at = ""
             self.messages = [{"role": "system", "content": build_system_prompt()}]
 
-            ses_dict = {"id": self.id, "title": self.title, "created_at": self.created_at,
-                        "updated_at": self.updated_at, "messages": self.messages}
+            ses_dict = {"id": self.id, "title": self.title, "created_at": self.created_at,"updated_at": self.updated_at, 
+                        "messages": self.messages}
+            
             with open(os.path.join(SESSIONS_DIR, f"{self.id}.json"), "w") as handle:
                 json.dump(ses_dict, handle)
 
@@ -152,7 +155,8 @@ class Session:
     
         return ses_dict
     
-#------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+#------------------------------------------------------------------------------------------------------------------------------------------------------------------------#
+#------------------------------------------------------------------------------------------------------------------------------------------------------------------------#
 
 def list_sessions() -> list[dict]:
     result = []
@@ -164,7 +168,8 @@ def list_sessions() -> list[dict]:
     result.sort(key=lambda s: s["updated_at"], reverse=True)
     return result
 
-#----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+#----------------------------------------------------------------------------------------------------------------------------------------------------------------------------#
+#----------------------------------------------------------------------------------------------------------------------------------------------------------------------------#
 
 class Agent:
     
@@ -222,6 +227,8 @@ class Agent:
             result = {"error": f"Your tool call arguments were not valid JSON. Please retry the '{name}' call with correctly formatted JSON arguments."}
             self._emit("tool_call", name=name, args={}, result=result)
             return json.dumps(result)
+        except Exception as e:
+            return (f"Error : {str(e)}")
 
         #TODO tools-class methods
 
@@ -265,7 +272,8 @@ class Agent:
     def _emit(self,event: str,**data) -> None:
         pass
 
-#------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+#------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------#
+#------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------#
 
 class REPLAgent(Agent):
 
@@ -274,11 +282,13 @@ class REPLAgent(Agent):
         print(" Welcome to CodeBud - Your buddy for coding!!")
         print("==================================================================================================================")
         print("\nSpecial Commands Menu:")
-        print("1. /quit \n2. /list_sessions \n3. /resume <id>\n4. /connect_mcp\n5. /add_mcp\n6. /add_skill\n")
+        print("1. /quit \n2. /list_sessions \n3. /resume <id>\n4. /connect_mcp\n5. /add_mcp\n6. /add_skill\n7. /list_skills\n"\
+              "8. /list_mcp_servers\n")
         print("==================================================================================================================")
         print(f"Coding Session : [{self.session_id}] ")
 
         while True:
+            
             try:
                 user_input = input("[YOU]: ").strip()
             except (EOFError, KeyboardInterrupt):
@@ -318,25 +328,24 @@ class REPLAgent(Agent):
 
             elif (user_input=="/connect_mcp"):
                 global TOOLS
-                server_name = input("Enter your server name:").strip()
+                self.server_name = input("Enter your server name:").strip()
 
                 try:
-                    config=load_mcp_config(server_name)
-                    server_url=config["url"]
-                    server_auth=config["auth_env_var"]
-                    server_token=os.environ[server_auth]
-                    mcp_tools=list_mcp_tools(server_name,server_url,server_token)
+                    config=load_mcp_config(self.server_name)
+                    self.server_url=config["url"]
+                    self.server_auth=config["auth_env_var"]
+                    self.server_token=os.environ[self.server_auth]
+                    mcp_tools=list_mcp_tools(self.server_name,self.server_url,self.server_token)
                     MCP_TOOLS=mcp_tools_to_openai_schema(mcp_tools)
                     TOOLS+=MCP_TOOLS
-                    MCP_TOOL_NAMES=[x["function"]["name"] for x in MCP_TOOLS]
 
                     def register_mcp_tools(server_name, url, token, mcp_tools):
                         for tool in mcp_tools:
                             def make_wrapper(t_name):
-                                return lambda **kwargs: call_mcp_tools(server_name, server_url, server_token, t_name, kwargs)
+                                return lambda **kwargs: call_mcp_tools(server_name, url, token, t_name, kwargs)
                             TOOL_REGISTRY[tool.name] = make_wrapper(tool.name)
                     
-                    register_mcp_tools(server_name,server_url,server_token,mcp_tools)
+                    register_mcp_tools(self.server_name,self.server_url,self.server_token,mcp_tools)
 
                     print("Successfully connected to MCP server!!")
 
@@ -371,6 +380,17 @@ class REPLAgent(Agent):
                 add_skill(name,description,steps)
                 print("Skill created successfully!!")
 
+            elif (user_input=="/list_skills"):
+                skills_info=json.loads(list_skills())
+                for skill in skills_info:
+                    print(f"{skill["name"]} - {skill["description"]}")
+
+            elif (user_input=="/list_mcp_servers"):
+                servers=list_mcp_servers()
+                for server in servers:
+                    print(f"Server name : {server}\nServer url : {servers[server]["url"]}\nServer authentication key name : {servers[server]["auth_env_var"]}")
+                    print()
+
             else:
                 print("Hang on, generating the response...")
                 print(f"[AGENT]: {self.chat(user_input)}")
@@ -380,7 +400,8 @@ class REPLAgent(Agent):
         if event == "tool_call":
             print(f"  [tool] {data.get('name')}", file=sys.stderr)
 
-#--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+#----------------------------------------------------------------------------------------------------------------------------------------------------------------------------#
+#----------------------------------------------------------------------------------------------------------------------------------------------------------------------------#
 
 def main():
     agent = REPLAgent()

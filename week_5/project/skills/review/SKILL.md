@@ -24,5 +24,5 @@ Trigger when the user says "review my changes", "check this diff",
 
 ## Notes / Gotchas
 - This is a review, not an auto-fix. Suggest changes, don't apply them silently.
-- If the diff is empty, tell the user there's nothing to review instead of 
-  inventing feedback.
+-- If `git diff` returns empty output, tell the user there's nothing to review — 
+  do not invent issues or describe changes that aren't in the actual diff.

@@ -31,3 +31,6 @@ need to be persisted to git.
    review `git status` output first and only stage files that are clearly related 
    to the task at hand; if unrelated files show as modified, ask the user before 
    including them).
+- Run the test suite scoped to relevant tests only (e.g. `pytest tests/` if a 
+dedicated tests/ folder exists, not a bare `pytest` that collects the entire repo 
+including unrelated examples).

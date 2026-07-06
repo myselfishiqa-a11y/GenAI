@@ -1,7 +1,7 @@
 import json
 import os
-from constant_vars import WORKSPACE_ROOT
 from pathlib import Path
+from constant_vars import WORKSPACE_ROOT
 
 SKILLS_PATH = Path(os.path.join(WORKSPACE_ROOT, "skills"))
 
