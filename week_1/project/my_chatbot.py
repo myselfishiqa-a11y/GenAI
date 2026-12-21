@@ -19,7 +19,6 @@ def main():
 
     PERSONALITY_PROMPT=f"Your personality: {PERSONALITY}. Stay in this style while helping the user."
     agent=ChatAgent(model=MODEL,system_prompt=PERSONALITY_PROMPT)
-    agent.model="fake/model:free"
     
     print(f"\nUsing : {MODEL}\n")
 

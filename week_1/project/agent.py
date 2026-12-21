@@ -4,7 +4,7 @@ from openai import OpenAI , RateLimitError , APIConnectionError , APIStatusError
 import time
 
 
-MAX_CONVOS=3
+MAX_CONVOS=10
 
 
 class ChatAgent:
